@@ -213,7 +213,7 @@ private class KucoinNativeProvider(client: NativeMarketClient) : JsonMarketProvi
         validateMarket(request, setOf(MarketType.SPOT))
         val type = mapOf("1m" to "1min", "5m" to "5min", "15m" to "15min", "30m" to "30min",
             "1h" to "1hour", "4h" to "4hour", "1d" to "1day", "1w" to "1week", "1M" to "1month")
-            [request.interval] ?: throw MarketProviderException("Unsupported KuCoin interval")
+            .getOrElse(request.interval) { throw MarketProviderException("Unsupported KuCoin interval") }
         val end = System.currentTimeMillis() / 1000L
         val seconds = intervalSeconds(request.interval)
         val start = end - seconds * boundedLimit(request)

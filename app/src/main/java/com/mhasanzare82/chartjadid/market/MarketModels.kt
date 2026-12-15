@@ -31,7 +31,7 @@ object ProviderCatalog {
         ProviderDefinition("BYBIT", "Bybit", "Exchange", false, setOf(MarketType.SPOT, MarketType.FUTURES, MarketType.INVERSE), true, true, "بازارهای Spot، Linear و Inverse."),
         ProviderDefinition("OKX", "OKX", "Exchange", false, setOf(MarketType.SPOT, MarketType.FUTURES, MarketType.SWAP), true, true, "بازار Spot و مشتقات."),
         ProviderDefinition("BITGET", "Bitget", "Exchange", false, setOf(MarketType.SPOT, MarketType.FUTURES), true, true, "بازار Spot و Futures عمومی."),
-        ProviderDefinition("KUCOIN", "KuCoin", "Exchange", false, setOf(MarketType.SPOT), true, true, "در این آداپتر فقط کندل Spot فعال است."),
+        ProviderDefinition("KUCOIN", "KuCoin", "Exchange", false, setOf(MarketType.SPOT, MarketType.FUTURES), true, true, "قابلیت هر بازار باید از endpoint همان بازار تأیید شود."),
         ProviderDefinition("KRAKEN", "Kraken", "Exchange", false, setOf(MarketType.SPOT), true, true, "بازار نقدی عمومی."),
         ProviderDefinition("COINBASE", "Coinbase", "Exchange", false, setOf(MarketType.SPOT), true, true, "بازار نقدی عمومی."),
         ProviderDefinition("LBANK", "LBank", "Exchange", false, setOf(MarketType.SPOT, MarketType.FUTURES), true, true, "Spot و قراردادهای خطی؛ نیازمند آزمون زنده endpointها.")
