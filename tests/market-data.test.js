@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeCandle, normalizeCandles, splitPair } from "../market-data/normalizers.js";
 import { timeframeSeconds, normalizeRange, toTradingViewInterval } from "../market-data/timeframes.js";
-import { createBrokerChartConfig, createTradingViewEmbedUrl } from "../market-data/brokers/tradingview.js";
+import { createBrokerChartConfig, createTradingViewEmbedUrl, TRADINGVIEW_BROKERS } from "../market-data/brokers/tradingview.js";
 
 test("normalizes valid OHLCV and millisecond timestamps", () => {
   assert.deepEqual(normalizeCandle({time:1700000000000,open:"10",high:"12",low:"9",close:"11",volume:"4"}), {time:1700000000,open:10,high:12,low:9,close:11,volume:4});
@@ -21,8 +21,11 @@ test("maps timeframes and validates ranges", () => {
   assert.throws(()=>timeframeSeconds("2m"),/پشتیبانی/);
   assert.throws(()=>normalizeRange({from:200,to:100}),/نامعتبر/);
 });
-test("OANDA config is external TradingView embed, not an OHLC feed", () => {
+test("OANDA is the only supported broker and uses external TradingView embed", () => {
+  assert.deepEqual(Object.keys(TRADINGVIEW_BROKERS), ["OANDA"]);
   const config=createBrokerChartConfig({broker:"OANDA",symbol:"EURUSD",interval:"1h"});
   assert.equal(config.symbol,"OANDA:EURUSD"); assert.equal(config.dataFeedAvailable,false);
   assert.match(createTradingViewEmbedUrl(config),/^https:\/\/www\.tradingview\.com\/widgetembed\//);
+  assert.throws(()=>createBrokerChartConfig({broker:"FXCM",symbol:"EURUSD"}),/تنها بروکر/);
+  assert.throws(()=>createBrokerChartConfig({broker:"IG",symbol:"EURUSD"}),/تنها بروکر/);
 });

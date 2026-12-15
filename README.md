@@ -17,12 +17,11 @@ const candles = await fetchCandles({
   limit: 300
 });
 
-// Periodic OHLC refresh (polling; not a WebSocket stream).
 const subscription = startPolling(
   { exchange: "Bybit", symbol: "BTCUSDT", interval: "1m", marketType: "spot", limit: 2 },
   { intervalMs: 15000, onData: rows => console.log(rows), onError: error => console.error(error) }
 );
-// subscription.stop() when no longer needed.
+subscription.stop();
 ```
 
 The canonical candle shape is `{ time, open, high, low, close, volume }`, with `time` in Unix seconds. Invalid OHLCV rows are discarded, duplicate timestamps are deduplicated, and results are sorted ascending.
@@ -38,21 +37,21 @@ The canonical candle shape is `{ time, open, high, low, close, volume }`, with `
 | KuCoin | Yes | No |
 | Kraken | Yes | No |
 | Coinbase | Yes | No |
-| LBank | Yes | Yes (endpoint/schema must be confirmed against the currently enabled LBank public API) |
+| LBank | Yes | Yes (endpoint/schema requires runtime verification) |
 
-Public exchange APIs impose per-request limits and different historical windows. `limit`, `from`, and `to` are supported by the common contract, but this version does not implement multi-page backfilling for every provider. A single request therefore does not guarantee complete history for a long date range. Unsupported intervals and markets return explicit errors.
+Public exchange APIs impose per-request limits and different historical windows. `limit`, `from`, and `to` are supported by the common contract, but multi-page historical backfilling is not implemented for every provider.
 
 ## Price refresh semantics
 
-`startPolling` periodically requests candles and prevents overlapping requests. It is polling, not a WebSocket connection. `fetchPriceSnapshot` derives a price snapshot from the close of the latest returned candle; it is **not** a dedicated exchange ticker endpoint and may lag a ticker feed.
+`startPolling` periodically requests candles and prevents overlapping requests. It is polling, not a WebSocket connection. `fetchPriceSnapshot` derives a price snapshot from the close of the latest returned candle; it is not a dedicated exchange ticker endpoint.
 
-## Brokers / OANDA
+## Broker: OANDA only
 
-`market-data/brokers/tradingview.js` builds an external TradingView Embed configuration for OANDA, FXCM, FOREX.com, and IG. For OANDA, this does not provide OHLC data to this engine and does not use OANDA API credentials. The host application may use the returned URL/config to render the external TradingView widget; no iframe or UI is created here.
+The only supported broker is OANDA. `market-data/brokers/tradingview.js` builds an external TradingView Embed configuration for OANDA. This does not provide OANDA OHLC data to this engine and does not use OANDA API credentials. The host application may render the returned embed URL; this module does not create an iframe or UI. FXCM, FOREX.com, and IG are not supported.
 
 ## Validation
 
 - `npm run check` — JavaScript module syntax checks.
-- `npm test` — unit tests for OHLCV validation, timestamp normalization, sorting/deduplication, pair parsing, timeframe mapping, range validation, and broker configuration.
+- `npm test` — unit tests for OHLCV validation, timestamps, sorting/deduplication, pair parsing, timeframe mapping, range validation, and OANDA-only broker configuration.
 
 Runtime availability, CORS policy, symbol conventions, rate limits, and live endpoint schemas still require provider-by-provider integration testing in the eventual host application.
