@@ -74,8 +74,17 @@ private abstract class JsonMarketProvider(
     }
 
     protected fun epoch(value: Any?): Long {
-        val raw = number(value).toLong()
-        return if (raw > 1_000_000_000_000L) raw / 1000L else raw
+        val raw = value?.toString()?.toDoubleOrNull()
+        if (raw != null && raw.isFinite()) {
+            val timestamp = raw.toLong()
+            return if (timestamp > 1_000_000_000_000L) timestamp / 1000L else timestamp
+        }
+        val text = value?.toString().orEmpty()
+        return try {
+            java.time.Instant.parse(text).epochSecond
+        } catch (error: Exception) {
+            throw MarketProviderException("Invalid candle timestamp", error)
+        }
     }
 
     protected fun row(
@@ -302,7 +311,11 @@ private class OandaNativeProvider(client: NativeMarketClient) : JsonMarketProvid
         validateMarket(request, setOf(MarketType.FOREX))
         val token = request.oandaToken?.trim().orEmpty()
         if (token.isBlank()) throw MarketProviderException("OANDA API token is required in Settings")
-        val instrument = request.symbol.trim().uppercase(Locale.ROOT).replace("/", "_").replace("-", "_")
+        val normalized = cleanSymbol(request.symbol)
+        val quote = listOf("USD", "JPY", "EUR", "GBP", "CHF", "CAD", "AUD", "NZD", "SGD", "HKD")
+            .firstOrNull { normalized.endsWith(it) && normalized.length > it.length }
+            ?: throw MarketProviderException("Use a valid OANDA instrument such as EURUSD")
+        val instrument = normalized.removeSuffix(quote) + "_" + quote
         val granularity = mapOf("1m" to "M1", "5m" to "M5", "15m" to "M15", "30m" to "M30",
             "1h" to "H1", "4h" to "H4", "1d" to "D", "1w" to "W", "1M" to "M")[request.interval]
             ?: throw MarketProviderException("Unsupported OANDA interval")
